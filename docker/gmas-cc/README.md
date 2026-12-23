@@ -114,6 +114,10 @@ The `DW.ref` order comes from gcc sorting those symbols by heap address, so it
 depends on the host `malloc`. The sections are hidden, weak, 4-byte pointers
 that the linker merges, which is why the linked executables do not change.
 
+`gm004` was compared with `gm003` in the same way. `CPP_GPS_Application` and all
+other objects are byte-identical in `GMAS-R`, and identical after
+`objcopy --strip-debug` in `GMAS-RD`.
+
 A parallel `ninja -j32` build of `GMAS-RD` takes 5 seconds and was repeated
 without failure. With `gm001`, a parallel build fails intermittently with
 `execvp: No such file or directory` or hangs in `g++`.
@@ -121,6 +125,9 @@ without failure. With `gm001`, a parallel build fails intermittently with
 ## Limitations
 
 - `gdb` is not included.
+- Linking fails with `cannot find /lib/libc.so.6` when the path of the package
+  root, the folder holding `opt/`, is too long. 108 characters work, 112 do not.
+  `gm003` has the same limit. Keep the grab expand store in a short folder.
 - `collect2` does not accept response files, so a link line is still limited
   to Windows' 32 KB command line once the driver expands it.
 - `ar` from binutils 2.16 has no deterministic mode.
