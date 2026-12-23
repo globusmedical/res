@@ -1,9 +1,13 @@
 # GMAS cross compiler without Cygwin
 
-`gmas-cc-linux-ppc_4.1.0-gm003` is the ELMO GMAS cross compiler (gcc 4.1.0,
+`gmas-cc-linux-ppc_4.1.0-gm004` is the ELMO GMAS cross compiler (gcc 4.1.0,
 binutils 2.16.1, glibc 2.3.6, target `powerpc-603e-linux-gnu`) built as
 native, statically linked Win32 programs. It needs no Cygwin and no
 `cygwin1.dll`, and it is a drop-in replacement for `gm001`.
+
+`gm003` is the first native build in the production registry. `gm004` also accepts response
+files with line breaks between arguments, and relative paths that exceed the
+Windows limit once the current directory is added.
 
 ## What changes and what does not
 
@@ -25,7 +29,7 @@ sh docker/gmas-cc/build.sh <path-to-gmas-cc-linux-ppc_4.1.0-gm001>
 
 The argument is the root of the `gm001` package, the folder holding
 `cpp-env.json` and `opt/`. The build takes about 20 minutes and writes the
-package tree, `gmas-cc-linux-ppc_4.1.0-gm003.tar.gz`, and its SHA-256 into
+package tree, `gmas-cc-linux-ppc_4.1.0-gm004.tar.gz`, and its SHA-256 into
 `out/`.
 
 Stage results are kept in the `gmas-cc-work` Docker volume, so a failed build
@@ -93,7 +97,7 @@ the `qsort` that `gm001`'s `cygwin1.dll` carries, the code is identical.
 ## Verification
 
 The `GMAS-R` and `GMAS-RD` presets of INR_DEV were built with `gm001` and with
-this package from the same `compile_commands.json`:
+`gm003` from the same `compile_commands.json`:
 
 - `CPP_GPS_Application` is byte-identical in `GMAS-R`, and identical after
   `objcopy --strip-debug` in `GMAS-RD`.
