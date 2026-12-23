@@ -30,7 +30,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Install aqtinstall (downloads prebuilt Windows Qt for moc.exe)
-RUN pip3 install --break-system-packages aqtinstall
+RUN pip3 install --break-system-packages --upgrade pip==26.3 && \
+    pip3 install --break-system-packages --uploaded-prior-to P7D aqtinstall
 
 # Download prebuilt musl.cc cross-compiler (GCC, armv7l, hard float, musl)
 # ABI-compatible with the GCC 15.2 Canadian cross (same musl, float ABI, arch)

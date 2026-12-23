@@ -14,3 +14,7 @@ docker/gmas-cc/*.sh text eol=lf
 docker/gmas-cc/*.py text eol=lf
 docker/gmas-cc/Dockerfile text eol=lf
 docker/gmas-cc/patches/** text eol=lf
+
+# Both run inside a Linux container, where CRLF breaks the shebang line.
+docker/glibc-sysroot/build.sh text eol=lf
+docker/glibc-sysroot/Dockerfile text eol=lf
