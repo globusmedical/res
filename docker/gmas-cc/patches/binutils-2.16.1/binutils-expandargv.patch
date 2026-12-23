@@ -2,9 +2,24 @@ Backport libiberty expandargv from gcc 4.1.0 and call it in ar, ld and as,
 as binutils 2.17 does, so the native Windows tools accept @file response files
 the way the Cygwin-hosted ones did.
 
+The response file is opened in binary mode, as later libiberty versions do: in
+text mode msvcrt drops the CR of each CRLF, so fread returns fewer bytes than
+ftell reported and the argument is left unexpanded. buildargv splits on any
+whitespace, as in gcc 4.1.0, so arguments may be separated by line ends.
+
 --- a/libiberty/argv.c
 +++ b/libiberty/argv.c
-@@ -34,6 +34,7 @@
+@@ -24,8 +24,7 @@
+ 
+ #include "ansidecl.h"
+ #include "libiberty.h"
+-
+-#define ISBLANK(ch) ((ch) == ' ' || (ch) == '\t')
++#include "safe-ctype.h"
+ 
+ /*  Routines imported from standard C runtime libraries. */
+ 
+@@ -34,6 +33,7 @@
  #include <stddef.h>
  #include <string.h>
  #include <stdlib.h>
@@ -12,7 +27,34 @@ the way the Cygwin-hosted ones did.
  
  #else	/* !ANSI_PROTOTYPES */
  
-@@ -304,6 +305,117 @@
+@@ -195,7 +195,7 @@
+       do
+ 	{
+ 	  /* Pick off argv[argc] */
+-	  while (ISBLANK (*input))
++	  while (ISSPACE (*input))
+ 	    {
+ 	      input++;
+ 	    }
+@@ -228,7 +228,7 @@
+ 	  arg = copybuf;
+ 	  while (*input != EOS)
+ 	    {
+-	      if (ISBLANK (*input) && !squote && !dquote && !bsquote)
++	      if (ISSPACE (*input) && !squote && !dquote && !bsquote)
+ 		{
+ 		  break;
+ 		}
+@@ -294,7 +294,7 @@
+ 	  argc++;
+ 	  argv[argc] = NULL;
+ 
+-	  while (ISBLANK (*input))
++	  while (ISSPACE (*input))
+ 	    {
+ 	      input++;
+ 	    }
+@@ -304,6 +304,117 @@
    return (argv);
  }
  
@@ -71,7 +113,7 @@ the way the Cygwin-hosted ones did.
 +      if (filename[0] != '@')
 +	continue;
 +      /* Read the contents of the file.  */
-+      f = fopen (++filename, "r");
++      f = fopen (++filename, "rb");
 +      if (!f)
 +	continue;
 +      if (fseek (f, 0L, SEEK_END) == -1)

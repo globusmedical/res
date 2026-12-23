@@ -9,10 +9,11 @@
 
    Linked into every host program, this object replaces the msvcrt entries of
    the program's import address table for the path-taking functions. Paths
-   shorter than LONG_PATH are passed through unchanged. Longer ones are made
-   absolute and their "." and ".." components collapsed, as Win32 itself does
-   lexically; if that is still too long, the wide-character function is called
-   with a \\?\ path, which has no length limit. */
+   shorter than LONG_PATH, counting the current directory for relative ones, are
+   passed through unchanged. Longer ones are made absolute and their "." and
+   ".." components collapsed, as Win32 itself does lexically; if that is still
+   too long, the wide-character function is called with a \\?\ path, which has
+   no length limit. */
 
 #include <windows.h>
 #include <stdarg.h>
@@ -65,6 +66,19 @@ static fn_wpath w_unlink, w_remove, w_mkdir, w_rmdir;
 static fn_wrename w_rename;
 
 static int is_sep(char c) { return c == '/' || c == '\\'; }
+
+/* Length of the path once made absolute, which is what MAX_PATH applies to.
+   "." and ".." are not collapsed. */
+static size_t full_length(const char *path)
+{
+    size_t len = strlen(path);
+    if (len == 0 || path[1] == ':' || (is_sep(path[0]) && is_sep(path[1])))
+        return len;
+    if (is_sep(path[0]))
+        return len + 2;
+    /* The size returned counts the terminating NUL, here the separator. */
+    return len + GetCurrentDirectoryA(0, NULL);
+}
 
 /* Returns a malloc'ed absolute path with "." and ".." collapsed and
    backslash separators, or NULL if the path cannot be normalized. */
@@ -155,6 +169,20 @@ static wchar_t *to_wide(const char *s, int prefix)
     return w;
 }
 
+/* Whether Win32 maps the name to a device, such as "nul". A \\?\ path would
+   name an ordinary file instead. */
+static int is_device(const char *path)
+{
+    wchar_t *w = to_wide(path, 0), *full = NULL;
+    DWORD n = w ? GetFullPathNameW(w, 0, NULL, NULL) : 0;
+    int r = 0;
+    if (n && (full = malloc(n * sizeof(wchar_t))) != NULL)
+        r = GetFullPathNameW(w, n, full, NULL) < n && wcsncmp(full, L"\\\\.\\", 4) == 0;
+    free(w);
+    free(full);
+    return r;
+}
+
 /* A long path is resolved into either a shorter narrow path (*narrow) or a
    \\?\ wide path (*wide). Returns 0 if the path should be used as is. */
 static int resolve(const char *path, char **narrow, wchar_t **wide)
@@ -162,7 +190,7 @@ static int resolve(const char *path, char **narrow, wchar_t **wide)
     char *n;
     *narrow = NULL;
     *wide = NULL;
-    if (!path || strlen(path) < LONG_PATH)
+    if (!path || full_length(path) < LONG_PATH || is_device(path))
         return 0;
     n = normalize(path);
     if (!n)
@@ -360,7 +388,7 @@ static int __cdecl h_rename(const char *from, const char *to)
    path is only shortened by collapsing "..". */
 static intptr_t __cdecl h_spawnv(int mode, const char *path, const char *const *argv)
 {
-    char *n = strlen(path) >= LONG_PATH ? normalize(path) : NULL;
+    char *n = full_length(path) >= LONG_PATH ? normalize(path) : NULL;
     intptr_t r = o_spawnv(mode, n ? n : path, argv);
     int e = errno;
     free(n);
@@ -370,7 +398,8 @@ static intptr_t __cdecl h_spawnv(int mode, const char *path, const char *const *
 
 static intptr_t __cdecl h_spawnvp(int mode, const char *path, const char *const *argv)
 {
-    char *n = strlen(path) >= LONG_PATH ? normalize(path) : NULL;
+    /* A bare name is searched for in PATH and must stay one. */
+    char *n = strpbrk(path, "/\\") && full_length(path) >= LONG_PATH ? normalize(path) : NULL;
     intptr_t r = o_spawnvp(mode, n ? n : path, argv);
     int e = errno;
     free(n);

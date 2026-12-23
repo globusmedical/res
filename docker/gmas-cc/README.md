@@ -60,7 +60,7 @@ hung compiler processes is needed.
 | --- | --- |
 | `binutils-2.16.1/{bfd-hash-tweak,binutils-2.15-psignal,binutils-skip-comments,callahan,cross-gprof,stabs-tweak}` | crosstool-0.43 patches that `gm001` was built with |
 | `gcc-4.1.0/gcc-4.1-fix-fixincl` | crosstool-0.43 patch that `gm001` was built with |
-| `*/…-expandargv` | `@file` response files in the gcc driver, `as`, `ld` and `ar`. CMake uses them to link GMAS executables. Backported from libiberty |
+| `*/…-expandargv` | `@file` response files in the gcc driver, `as`, `ld` and `ar`, with arguments separated by spaces or by LF or CRLF line ends. CMake uses them to link GMAS executables. Backported from libiberty |
 | `gcc-4.1.0/gcc-4.1-mingw-dir-eacces` | Windows reports `EACCES` when opening a directory. Without this, `#include <string>` fails in any include path holding a `String` directory. Backported from gcc 4.3 |
 | `*/…-host-qsort` | Uses newlib's `qsort` from Cygwin 1.7.1 instead of msvcrt's |
 
@@ -76,10 +76,11 @@ directory`.
 `longpath.c` is linked into every host program. At startup it redirects the
 program's msvcrt imports of `open`, `fopen`, `stat`, `access`, `unlink`,
 `rename` and the other path functions. Paths shorter than 248 characters are
-passed through unchanged. Longer ones are made absolute and their `.` and `..`
-components collapsed, as Windows does itself; if that is still too long, the
-wide-character function is called with a `\\?\` path. No registry setting
-or manifest is needed.
+passed through unchanged; a relative path counts with the current directory in
+front of it, because Windows applies its limit to the full path. Longer ones
+are made absolute and their `.` and `..` components collapsed, as Windows does
+itself; if that is still too long, the wide-character function is called with a
+`\\?\` path. No registry setting or manifest is needed.
 
 ### Why the compiler needs Cygwin's `qsort`
 

@@ -144,7 +144,7 @@ find $DEST -name '*.la' -delete
 if find $DEST -type f \( -name '*.exe' -o -name '*.dll' \) -exec file {} + | grep -v 'PE32 executable' | grep -q .; then
     echo "non-Win32 host binaries in the package"; exit 1
 fi
-if grep -rlI --include='*.exe' cygwin1.dll $DEST; then echo "cygwin1.dll referenced"; exit 1; fi
+if grep -rliF --include='*.exe' --include='*.dll' cygwin1.dll $DEST; then echo "cygwin1.dll referenced"; exit 1; fi
 for f in $(find $DEST -name '*.exe'); do
     grep -q gmas-longpath "$f" || { echo "$f lacks longpath.o"; exit 1; }
 done

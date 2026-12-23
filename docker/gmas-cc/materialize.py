@@ -3,7 +3,8 @@
 Cygwin 1.7 stores a symlink as an ordinary file holding "!<symlink>" followed by
 the UTF-16 target path. Only cygwin1.dll understands them; ld and every native
 tool sees a 40-byte file, so they must be dereferenced before the sysroot can be
-used outside Cygwin. Symlinks whose target is missing are dropped.
+used outside Cygwin. Directories reached through a symlink are treated the same
+way. Symlinks whose target is missing are dropped; cycles are an error.
 
 Runs under Debian 8's Python 3.4.
 """
@@ -42,35 +43,32 @@ def resolve(path, depth=0):
     return resolve(os.path.normpath(os.path.join(os.path.dirname(path), tgt)), depth + 1)
 
 
-def copy_tree(src, dst):
-    for root, _dirs, files in os.walk(src):
-        out = os.path.join(dst, os.path.relpath(root, src))
-        if not os.path.isdir(out):
-            os.makedirs(out)
-        for fn in files:
-            shutil.copy2(os.path.join(root, fn), os.path.join(out, fn))
+def copy_tree(src, dst, counts, parents=()):
+    key = os.path.realpath(src)
+    if key in parents:
+        raise RuntimeError("directory cycle at %s" % src)
+    if not os.path.isdir(dst):
+        os.makedirs(dst)
+    for name in sorted(os.listdir(src)):
+        s = os.path.join(src, name)
+        d = os.path.join(dst, name)
+        real = resolve(s)
+        if real != s:
+            counts["links"] += 1
+            if not os.path.exists(real):
+                counts["dropped"] += 1
+                print("dropping dangling symlink %s" % s)
+                continue
+        if os.path.isdir(real):
+            copy_tree(real, d, counts, parents + (key,))
+        else:
+            shutil.copy2(real, d)
 
 
 def main(src, dst):
-    links = dropped = 0
-    for root, _dirs, files in os.walk(src):
-        out = os.path.join(dst, os.path.relpath(root, src))
-        if not os.path.isdir(out):
-            os.makedirs(out)
-        for fn in files:
-            s = os.path.join(root, fn)
-            real = resolve(s)
-            if real != s:
-                links += 1
-                if os.path.isdir(real):
-                    copy_tree(real, os.path.join(out, fn))
-                    continue
-                if not os.path.exists(real):
-                    dropped += 1
-                    print("dropping dangling symlink %s" % os.path.relpath(s, src))
-                    continue
-            shutil.copy2(real, os.path.join(out, fn))
-    print("dereferenced %d Cygwin symlinks, dropped %d dangling" % (links, dropped))
+    counts = {"links": 0, "dropped": 0}
+    copy_tree(os.path.normpath(src), dst, counts)
+    print("dereferenced %(links)d Cygwin symlinks, dropped %(dropped)d dangling" % counts)
 
 
 if __name__ == "__main__":
