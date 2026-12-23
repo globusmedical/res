@@ -5,9 +5,9 @@ binutils 2.16.1, glibc 2.3.6, target `powerpc-603e-linux-gnu`) built as
 native, statically linked Win32 programs. It needs no Cygwin and no
 `cygwin1.dll`, and it is a drop-in replacement for `gm001`.
 
-`gm003` is the first native build in the production registry. `gm004` also accepts response
-files with line breaks between arguments, and relative paths that exceed the
-Windows limit once the current directory is added.
+`gm003` is the first native build in the production registry. `gm004` also
+accepts response files with line breaks between arguments, and relative paths
+that exceed the Windows limit once the current directory is added.
 
 ## What changes and what does not
 
